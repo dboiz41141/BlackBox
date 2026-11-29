@@ -15,6 +15,11 @@ jobs:
           sed -i "/nukc.stateview:kotlin/d;/catloadinglibrary:catloadinglibrary/d;/imuxuan:floatingview/d" app/build.gradle
           J=app/src/main/java
           sed -i "/weishu:free_reflection/d" Bcore/build.gradle
+          # Perbaikan C++: header <cstddef> tidak lagi ikut otomatis di NDK ini
+          sed -i 's|#include "macros.h"|#include <cstddef>\n#include <jni.h>\n#include "macros.h"|' Bcore/pine-core/src/main/cpp/utils/scoped_local_ref.h
+          for f in Bcore/pine-core/src/main/cpp/CMakeLists.txt Bcore/src/main/cpp/CMakeLists.txt; do
+            sed -i 's|^cmake_minimum_required(VERSION 3.4.1)|&\nset(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include cstddef -include cstdint -include cstring")|' "$f"
+          done
           mkdir -p Bcore/src/main/java/me/weishu/reflection
           cat > Bcore/src/main/java/me/weishu/reflection/Reflection.java <<'JV'
           package me.weishu.reflection;
