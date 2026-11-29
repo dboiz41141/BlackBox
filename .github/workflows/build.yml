@@ -9,11 +9,38 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # 3 library lama (jcenter) sudah hilang dari internet. Ganti dengan versi mini buatan sendiri.
+      # 4 library lama (jcenter) sudah hilang dari internet. Ganti dengan versi mini buatan sendiri.
       - name: Patch dead dependencies
         run: |
           sed -i "/nukc.stateview:kotlin/d;/catloadinglibrary:catloadinglibrary/d;/imuxuan:floatingview/d" app/build.gradle
           J=app/src/main/java
+          sed -i "/weishu:free_reflection/d" Bcore/build.gradle
+          mkdir -p Bcore/src/main/java/me/weishu/reflection
+          cat > Bcore/src/main/java/me/weishu/reflection/Reflection.java <<'JV'
+          package me.weishu.reflection;
+
+          import android.content.Context;
+          import android.os.Build;
+          import java.lang.reflect.Method;
+
+          public class Reflection {
+              public static int unseal(Context context) {
+                  if (Build.VERSION.SDK_INT < 28) return 0;
+                  try {
+                      Method forName = Class.class.getDeclaredMethod("forName", String.class);
+                      Method getDeclaredMethod = Class.class.getDeclaredMethod("getDeclaredMethod", String.class, Class[].class);
+                      Class<?> vmRuntime = (Class<?>) forName.invoke(null, "dalvik.system.VMRuntime");
+                      Method getRuntime = (Method) getDeclaredMethod.invoke(vmRuntime, "getRuntime", null);
+                      Method setExemptions = (Method) getDeclaredMethod.invoke(vmRuntime, "setHiddenApiExemptions", new Class[]{String[].class});
+                      Object runtime = getRuntime.invoke(null);
+                      setExemptions.invoke(runtime, new Object[]{new String[]{"L"}});
+                      return 0;
+                  } catch (Throwable t) {
+                      return -1;
+                  }
+              }
+          }
+          JV
           mkdir -p $J/com/github/nukc/stateview $J/com/roger/catloadinglibrary $J/com/imuxuan/floatingview
 
           cat > $J/com/github/nukc/stateview/StateView.kt <<'KT'
