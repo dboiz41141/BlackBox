@@ -20,6 +20,10 @@ jobs:
           for f in Bcore/pine-core/src/main/cpp/CMakeLists.txt Bcore/src/main/cpp/CMakeLists.txt; do
             sed -i 's|^cmake_minimum_required(VERSION 3.4.1)|&\nset(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -include cstddef -include cstdint -include cstring")|' "$f"
           done
+          # Perbaikan link ARM: simbol trampoline harus hidden agar lld mau me-link-nya
+          for f in Bcore/pine-core/src/main/cpp/trampoline/arch/*.S; do
+            sed -i 's/\.global name; \\/.global name; .hidden name; \\/' "$f"
+          done
           mkdir -p Bcore/src/main/java/me/weishu/reflection
           cat > Bcore/src/main/java/me/weishu/reflection/Reflection.java <<'JV'
           package me.weishu.reflection;
